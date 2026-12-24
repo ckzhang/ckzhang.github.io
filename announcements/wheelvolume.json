@@ -1,30 +1,60 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "app": "wheelvolume",
-  "latestAnnouncement": {
-    "id": "2026-12-v220-live-test",
-    "active": true,
-    "minVersionCode": 21,
-    "maxVersionCode": 21,
-    "notify": true,
-    "expiresAt": "2027-06-30",
-    "actionUrl": "https://play.google.com/store/apps/details?id=com.ckideas.wheelvolume2",
-    "locales": {
-      "en": {
-        "title": "WheelVolume 2.2.0 Announcement Test",
-        "body": "Live multi-language announcement fetched from GitHub Pages. Tap ✕ to dismiss and clear the ⚙ badge dot.",
-        "action": "Open Play Store"
-      },
-      "zh-TW": {
-        "title": "WheelVolume 2.2.0 測試公告",
-        "body": "這是一則從 GitHub Pages 即時拉取的多語系測試公告！按右上角 ✕ 即可關閉並熄滅旋鈕 ⚙ 紅點。",
-        "action": "前往商店"
-      },
-      "ja": {
-        "title": "WheelVolume 2.2.0 お知らせテスト",
-        "body": "GitHub Pages から取得した多言語テスト通知です。✕ で閉じると ⚙ の赤いバッジが消えます。",
-        "action": "ストアを開く"
+  "announcements": [
+    {
+      "id": "2026-12-v230-msgbox",
+      "active": true,
+      "date": "2026-12-25",
+      "minVersionCode": 21,
+      "maxVersionCode": 9999,
+      "notify": true,
+      "expiresAt": "2027-06-30",
+      "actionUrl": "https://play.google.com/store/apps/details?id=com.ckideas.wheelvolume2",
+      "locales": {
+        "en": {
+          "title": "New: Message Box & 1-Tap Settings",
+          "body": "You can now open Settings directly via the ⚙ button on the dial, and save or delete updates anytime in this Message Box.",
+          "action": "Open Play Store"
+        },
+        "zh-TW": {
+          "title": "新功能：訊息箱與旋鈕一鍵進設定",
+          "body": "現在可從旋鈕右上角 ⚙ 一鍵直達設定頁，並可在訊息箱中收藏重要公告以便日後回看，或隨時刪除不需要的訊息。",
+          "action": "前往商店"
+        },
+        "ja": {
+          "title": "新機能：メッセージボックス＆設定ボタン",
+          "body": "ダイヤル右上の ⚙ から直接設定を開けるようになり、お知らせのお気に入り保存や削除にも対応しました。",
+          "action": "ストアを開く"
+        }
+      }
+    },
+    {
+      "id": "2026-12-tip-fine-vol",
+      "active": true,
+      "date": "2026-12-24",
+      "minVersionCode": 21,
+      "maxVersionCode": 9999,
+      "notify": false,
+      "expiresAt": "2027-06-30",
+      "actionUrl": "",
+      "locales": {
+        "en": {
+          "title": "Pro Tip: 100-Step Fine Media Volume",
+          "body": "Enable Experimental Labs in Settings to subdivide native volume into 100 ultra-smooth steps with zero clipping.",
+          "action": ""
+        },
+        "zh-TW": {
+          "title": "實用技巧：開啟 100 階超細媒體音量",
+          "body": "前往設定頁開啟「實驗功能（Beta）」即可將媒體音量細切 100 階，夜深人靜微調超精準、不破音。",
+          "action": ""
+        },
+        "ja": {
+          "title": "ヒント：100段階の超微細メディア音量",
+          "body": "設定の「実験的機能（Beta）」をオンにすると、メディア音量を100段階で滑らかに微調整できます。",
+          "action": ""
+        }
       }
     }
-  }
+  ]
 }
