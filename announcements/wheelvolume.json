@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "app": "wheelvolume",
   "latestAnnouncement": {
-    "id": "2026-04-v220-live-test",
+    "id": "2026-12-v220-live-test",
     "active": true,
     "minVersionCode": 21,
     "maxVersionCode": 21,
     "notify": true,
-    "expiresAt": "2026-06-30",
+    "expiresAt": "2027-06-30",
     "actionUrl": "https://play.google.com/store/apps/details?id=com.ckideas.wheelvolume2",
     "locales": {
       "en": {
