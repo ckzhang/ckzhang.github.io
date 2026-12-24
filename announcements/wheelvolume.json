@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "app": "wheelvolume",
+  "latestAnnouncement": {
+    "id": "2026-04-v220-live-test",
+    "active": true,
+    "minVersionCode": 21,
+    "maxVersionCode": 21,
+    "notify": true,
+    "expiresAt": "2026-06-30",
+    "actionUrl": "https://play.google.com/store/apps/details?id=com.ckideas.wheelvolume2",
+    "locales": {
+      "en": {
+        "title": "WheelVolume 2.2.0 Announcement Test",
+        "body": "Live multi-language announcement fetched from GitHub Pages. Tap ✕ to dismiss and clear the ⚙ badge dot.",
+        "action": "Open Play Store"
+      },
+      "zh-TW": {
+        "title": "WheelVolume 2.2.0 測試公告",
+        "body": "這是一則從 GitHub Pages 即時拉取的多語系測試公告！按右上角 ✕ 即可關閉並熄滅旋鈕 ⚙ 紅點。",
+        "action": "前往商店"
+      },
+      "ja": {
+        "title": "WheelVolume 2.2.0 お知らせテスト",
+        "body": "GitHub Pages から取得した多言語テスト通知です。✕ で閉じると ⚙ の赤いバッジが消えます。",
+        "action": "ストアを開く"
+      }
+    }
+  }
+}
