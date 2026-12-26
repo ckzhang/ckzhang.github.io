@@ -1,0 +1,2147 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>WheelVolume 情境模式 — 互動 UX 原型</title>
+<style>
+  :root {
+    --bg: #080a0f;
+    --surface: #12151e;
+    --card: #181c27;
+    --card-2: #202636;
+    --border: rgba(255,255,255,0.09);
+    --text: #f3f6fc;
+    --muted: #9aa3b8;
+    --cyan: #38bdf8;
+    --orange: #ff4d00;
+    --amber: #f59e0b;
+    --green: #34d399;
+    --red: #fb7185;
+    --purple: #c084fc;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at 15% 10%, #172136 0%, #080a0f 55%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    line-height: 1.45;
+  }
+
+  .page {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 20px 16px 48px;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .kicker {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    font-weight: 700;
+  }
+  h1 {
+    margin: 4px 0 4px;
+    font-size: 22px;
+    letter-spacing: -0.02em;
+  }
+  .sub {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .top-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.05);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { background: rgba(255,255,255,0.11); border-color: rgba(255,255,255,0.22); }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: rgba(56, 189, 248, 0.5);
+    color: #bae6fd;
+  }
+  .btn-primary:hover { background: rgba(56, 189, 248, 0.28); }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: 400px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 960px) {
+    .workspace { grid-template-columns: 1fr; }
+    .phone-col { display: flex; justify-content: center; }
+  }
+
+  /* ==================== PHONE FRAME ==================== */
+  .phone-shell {
+    width: 390px;
+    max-width: 100%;
+    height: 800px;
+    border-radius: 42px;
+    background: #0d1017;
+    border: 2px solid rgba(255,255,255,0.14);
+    box-shadow: 0 28px 70px rgba(0,0,0,0.75), inset 0 0 0 6px #07090e;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .phone-status {
+    height: 36px;
+    padding: 10px 22px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: #cbd5e1;
+    flex-shrink: 0;
+    z-index: 5;
+  }
+  .phone-pill-island {
+    width: 78px;
+    height: 18px;
+    border-radius: 99px;
+    background: #000;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  /* Live System State Mini HUD inside phone */
+  .sys-hud {
+    margin: 6px 14px 4px;
+    padding: 8px 10px;
+    border-radius: 14px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    flex-shrink: 0;
+    z-index: 4;
+  }
+  .hud-item {
+    text-align: center;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .hud-val {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .hud-val.alarm-safe { color: var(--green); }
+
+  /* Brightness simulated veil */
+  .bright-veil {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+    z-index: 18;
+  }
+
+  /* Silent Notification Undo Banner */
+  .notif-banner {
+    position: absolute;
+    top: 40px;
+    left: 12px;
+    right: 12px;
+    background: rgba(22, 27, 40, 0.96);
+    border: 1px solid rgba(56, 189, 248, 0.48);
+    border-radius: 18px;
+    padding: 11px 12px;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.75);
+    z-index: 30;
+    transform: translateY(-140px);
+    opacity: 0;
+    transition: all 0.32s cubic-bezier(0.2, 1.15, 0.3, 1);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .notif-banner.show {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  .notif-ico { font-size: 20px; flex-shrink: 0; }
+  .notif-txt { flex: 1; min-width: 0; }
+  .notif-t { font-size: 12.5px; font-weight: 700; color: #fff; }
+  .notif-s { font-size: 11px; color: #cbd5e1; margin-top: 1px; }
+  .notif-undo {
+    border: none;
+    background: rgba(56, 189, 248, 0.24);
+    color: #7dd3fc;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .notif-undo:hover { background: rgba(56, 189, 248, 0.38); }
+
+  /* Phone Scroll Body */
+  .phone-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 14px 82px;
+    scrollbar-width: thin;
+  }
+  .phone-body::-webkit-scrollbar { width: 4px; }
+  .phone-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 99px; }
+
+  /* Phone Bottom Nav Tabs (Simulator View Switcher) */
+  .phone-tabs {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 62px;
+    background: rgba(14, 17, 25, 0.96);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 6px 8px 10px;
+    z-index: 22;
+  }
+  .ptab {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    border-radius: 12px;
+  }
+  .ptab .pi { font-size: 16px; }
+  .ptab.active {
+    color: var(--cyan);
+    background: rgba(56, 189, 248, 0.12);
+  }
+
+  /* Edge Handle inside phone */
+  .edge-handle {
+    position: absolute;
+    right: 3px;
+    top: 56%;
+    transform: translateY(-50%);
+    width: 6px;
+    height: 68px;
+    border-radius: 99px;
+    background: linear-gradient(180deg, #ff4d00, #ff7a3d);
+    box-shadow: 0 0 12px rgba(255, 77, 0, 0.65);
+    cursor: pointer;
+    z-index: 20;
+    transition: all 0.2s ease;
+  }
+  .edge-handle:hover { width: 9px; }
+
+  /* M3 Cards inside Phone */
+  .m3-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .m3-h1 { font-size: 20px; font-weight: 800; }
+  .m3-back {
+    border: none;
+    background: rgba(255,255,255,0.06);
+    color: var(--text);
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    font-size: 16px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .m3-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .m3-card-title {
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .m3-desc {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 0 0 10px;
+  }
+
+  /* Active Banner */
+  .active-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 11px;
+    border-radius: 13px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+  .active-strip.idle {
+    background: rgba(255,255,255,0.03);
+    border-color: rgba(255,255,255,0.07);
+    color: var(--muted);
+  }
+  .active-strip.paused {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.4);
+  }
+  .mini-revert {
+    border: none;
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    padding: 5px 10px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .mini-revert:hover { background: rgba(255,255,255,0.22); }
+
+  /* 4 Quick Scene Chips on Main Settings */
+  .quick-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .scene-chip {
+    border: 1px solid rgba(255,255,255,0.11);
+    background: rgba(255,255,255,0.03);
+    color: var(--text);
+    border-radius: 14px;
+    padding: 10px 10px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .scene-chip:hover { background: rgba(255,255,255,0.07); }
+  .scene-chip.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+  }
+  .scene-chip .sc-ico { font-size: 18px; }
+  .scene-chip .sc-name { font-size: 13px; font-weight: 700; }
+  .scene-chip .sc-meta { font-size: 10.5px; color: var(--muted); }
+
+  .manage-btn {
+    width: 100%;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.04);
+    color: #bae6fd;
+    padding: 10px 12px;
+    border-radius: 13px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .manage-btn:hover { background: rgba(56, 189, 248, 0.12); }
+
+  /* Scene List Card (Screen 2) */
+  .profile-row {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 13px;
+    margin-bottom: 10px;
+    transition: border-color 0.15s ease;
+  }
+  .profile-row.active {
+    border-color: var(--cyan);
+    background: linear-gradient(180deg, rgba(56,189,248,0.10), rgba(24,28,39,0.95));
+  }
+  .pr-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .pr-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+  .pr-ico {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.06);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .pr-name { font-size: 14px; font-weight: 700; }
+  .pr-sum { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+  .pr-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    padding-top: 9px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    gap: 8px;
+  }
+  .trig-badge {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 99px;
+    background: rgba(255,255,255,0.06);
+    color: #cbd5e1;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .trig-badge.auto-on {
+    background: rgba(52, 211, 153, 0.15);
+    color: #6ee7b7;
+    border: 1px solid rgba(52, 211, 153, 0.32);
+  }
+  .pr-actions { display: flex; gap: 6px; }
+  .sm-btn {
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.05);
+    color: var(--text);
+    padding: 5px 10px;
+    border-radius: 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .sm-btn:hover { background: rgba(255,255,255,0.12); }
+  .sm-btn.apply {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.45);
+    color: #bae6fd;
+  }
+
+  /* Switch */
+  .switch {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider-sw {
+    position: absolute;
+    inset: 0;
+    background: #333b4d;
+    border-radius: 99px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .slider-sw::before {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    left: 3px;
+    top: 3px;
+    border-radius: 50%;
+    background: #fff;
+    transition: 0.2s;
+  }
+  .switch input:checked + .slider-sw { background: var(--cyan); }
+  .switch input:checked + .slider-sw::before { transform: translateX(18px); }
+
+  /* Editor Controls (Screen 3) */
+  .ed-section {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--cyan);
+    letter-spacing: 0.06em;
+    margin: 12px 0 8px;
+  }
+  .ed-input-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .ed-input {
+    flex: 1;
+    background: #10131c;
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 12px;
+    padding: 9px 12px;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    outline: none;
+  }
+  .ed-input:focus { border-color: var(--cyan); }
+
+  .icon-picker {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .ico-opt {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.03);
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .ico-opt.sel {
+    border-color: var(--cyan);
+    background: rgba(56,189,248,0.2);
+  }
+
+  .ch-box {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .ch-box.disabled { opacity: 0.52; }
+  .ch-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .ch-ctrl { margin-top: 8px; }
+  .range-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--cyan);
+  }
+  .seg-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .seg-row.two { grid-template-columns: repeat(2, 1fr); }
+  .seg-btn {
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.04);
+    color: var(--muted);
+    padding: 6px 4px;
+    border-radius: 9px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .seg-btn.sel {
+    background: rgba(56,189,248,0.2);
+    border-color: var(--cyan);
+    color: #fff;
+  }
+
+  .trig-radio {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .trig-opt {
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.03);
+    border-radius: 14px;
+    padding: 10px 12px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+  }
+  .trig-opt.sel {
+    border-color: var(--green);
+    background: rgba(52, 211, 153, 0.11);
+  }
+  .trig-opt-t { font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; }
+  .trig-opt-s { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .trig-sub {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    font-size: 12px;
+  }
+  .time-inputs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .time-inputs input {
+    background: #0d1018;
+    border: 1px solid rgba(255,255,255,0.16);
+    color: #fff;
+    padding: 5px 8px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .days-row {
+    display: flex;
+    gap: 4px;
+  }
+  .day-btn {
+    flex: 1;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.04);
+    color: var(--muted);
+    padding: 4px 0;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .day-btn.sel {
+    background: rgba(52,211,153,0.22);
+    border-color: var(--green);
+    color: #fff;
+  }
+  .safe-note {
+    font-size: 11px;
+    color: #6ee7b7;
+    background: rgba(52,211,153,0.09);
+    border: 1px solid rgba(52,211,153,0.24);
+    padding: 7px 10px;
+    border-radius: 10px;
+    margin-top: 6px;
+  }
+  .adv-toggle {
+    width: 100%;
+    border: 1px dashed rgba(255,255,255,0.16);
+    background: transparent;
+    color: var(--muted);
+    padding: 8px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 8px;
+  }
+
+  /* ==================== DIAL OVERLAY INSIDE PHONE ==================== */
+  .dial-scrim {
+    position: absolute;
+    inset: 0;
+    background: rgba(4, 6, 12, 0.56);
+    z-index: 25;
+    display: none;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 12px;
+  }
+  .dial-scrim.open { display: flex; }
+
+  .dial-panel {
+    position: relative;
+    width: 310px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+  }
+  .dial-top-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .scene-live-pill {
+    background: rgba(15, 18, 28, 0.94);
+    border: 1px solid rgba(56,189,248,0.55);
+    color: #e0f2fe;
+    padding: 6px 11px;
+    border-radius: 99px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .circle-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(14, 15, 20, 0.94);
+    border: 1px solid rgba(255,255,255,0.28);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dial-mid {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .sat-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .sat-pill {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #101116;
+    border: 1.5px solid rgba(255,255,255,0.2);
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    line-height: 1.15;
+  }
+  .sat-pill.sel {
+    border-color: var(--orange);
+    box-shadow: 0 0 12px rgba(255,77,0,0.4);
+  }
+  .sat-pill.bright-sel {
+    border-color: #ffe600;
+    box-shadow: 0 0 12px rgba(255,230,0,0.35);
+  }
+
+  .knob-wrap {
+    width: 214px;
+    height: 214px;
+    border-radius: 50%;
+    background: #0a0a0b;
+    border: 1.5px solid #34363e;
+    position: relative;
+    cursor: grab;
+    touch-action: none;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.8);
+  }
+  .knob-wrap:active { cursor: grabbing; }
+  .knob-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .knob-center {
+    position: absolute;
+    inset: 52px;
+    border-radius: 50%;
+    background: #111215;
+    border: 1px solid #30323a;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .kc-tag {
+    font-family: ui-monospace, monospace;
+    font-size: 9px;
+    color: #9aa0ae;
+    letter-spacing: 0.1em;
+    margin-bottom: 2px;
+  }
+  .kc-val {
+    font-family: ui-monospace, monospace;
+    font-size: 28px;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.05;
+  }
+  .kc-sub {
+    margin-top: 3px;
+    font-size: 9.5px;
+    color: #cbd5e1;
+    background: #1d1f26;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-family: ui-monospace, monospace;
+  }
+
+  .more-scene-drawer {
+    width: 100%;
+    background: rgba(12, 13, 18, 0.96);
+    border: 1px solid #34363e;
+    border-radius: 14px;
+    padding: 8px;
+    display: none;
+  }
+  .more-scene-drawer.open { display: block; }
+  .msd-lbl {
+    font-size: 10px;
+    color: var(--muted);
+    margin: 0 0 6px 2px;
+  }
+  .msd-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .msd-btn {
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.04);
+    color: #fff;
+    border-radius: 10px;
+    padding: 6px 2px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+  .msd-btn.active {
+    background: rgba(56,189,248,0.22);
+    border-color: var(--cyan);
+  }
+
+  /* ==================== RIGHT SIMULATOR CONSOLE ==================== */
+  .sim-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .panel-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 18px 20px;
+  }
+  .panel-box h2 {
+    margin: 0 0 6px;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-box p.lead {
+    margin: 0 0 14px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .sim-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 600px) { .sim-grid { grid-template-columns: 1fr; } }
+
+  .sim-btn {
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.035);
+    color: var(--text);
+    border-radius: 14px;
+    padding: 11px 12px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .sim-btn:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.22); }
+  .sim-btn.active {
+    background: rgba(52, 211, 153, 0.14);
+    border-color: rgba(52, 211, 153, 0.55);
+  }
+  .sim-btn.warn-active {
+    background: rgba(245, 158, 11, 0.15);
+    border-color: rgba(245, 158, 11, 0.55);
+  }
+  .sim-t { font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .sim-s { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+
+  .guard-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 640px) { .guard-list { grid-template-columns: 1fr; } }
+  .guard-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px;
+    padding: 11px 13px;
+  }
+  .guard-card strong { font-size: 12.5px; color: #e2e8f0; display: block; margin-bottom: 3px; }
+  .guard-card span { font-size: 11.5px; color: var(--muted); }
+
+  .log-box {
+    background: #090b10;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 12px;
+    max-height: 210px;
+    overflow-y: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+  }
+  .log-line {
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    color: #cbd5e1;
+  }
+  .log-line:last-child { border-bottom: none; }
+  .log-ts { color: #64748b; margin-right: 6px; }
+  .log-ok { color: #6ee7b7; }
+  .log-warn { color: #fcd34d; }
+  .log-info { color: #7dd3fc; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div>
+      <div class="kicker">WheelVolume 2.5 · Anti-Surprise Scene Profiles Prototype</div>
+      <h1>情境模式與自動判斷 — 可互動 UX 原型</h1>
+      <p class="sub">實際點擊左方手機畫面體驗「主頁快捷 → 情境管理 → 極簡編輯 → 轉盤操作」，並用右方控制台模擬真實情境觸發與防負評保護機制。</p>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-primary" id="btnDownloadHtml" type="button">⬇️ 下載此 HTML 原型</button>
+      <button class="btn" id="btnResetDemo" type="button">↺ 重置模擬狀態</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- ==================== LEFT: INTERACTIVE PHONE ==================== -->
+    <div class="phone-col">
+      <div class="phone-shell" id="phoneShell">
+        <div class="bright-veil" id="brightVeil"></div>
+
+        <!-- Silent Notification Undo Banner -->
+        <div class="notif-banner" id="notifBanner">
+          <div class="notif-ico" id="notifIco">🌙</div>
+          <div class="notif-txt">
+            <div class="notif-t" id="notifTitle">已自動套用「睡覺」</div>
+            <div class="notif-s" id="notifSub">原因：夜間 23:00–07:00 ＋ 充電中</div>
+          </div>
+          <button class="notif-undo" id="notifUndoBtn" type="button">還原</button>
+        </div>
+
+        <div class="phone-status">
+          <span id="phoneClock">14:00</span>
+          <div class="phone-pill-island"></div>
+          <span id="phoneIcons">5G · 82%</span>
+        </div>
+
+        <!-- Live Phone Audio/Brightness HUD -->
+        <div class="sys-hud">
+          <div class="hud-item"><div>媒體</div><div class="hud-val" id="hudMedia">60%</div></div>
+          <div class="hud-item"><div>鈴聲</div><div class="hud-val" id="hudRing">70%</div></div>
+          <div class="hud-item"><div>亮度</div><div class="hud-val" id="hudBright">自動 65%</div></div>
+          <div class="hud-item"><div>鬧鐘(保護)</div><div class="hud-val alarm-safe" id="hudAlarm">85%</div></div>
+        </div>
+
+        <!-- Dynamic Phone Screen Body -->
+        <div class="phone-body" id="phoneBody"></div>
+
+        <!-- Edge Handle -->
+        <div class="edge-handle" id="edgeHandle" title="點擊喚出轉盤"></div>
+
+        <!-- Rotary Dial Overlay -->
+        <div class="dial-scrim" id="dialScrim">
+          <div class="dial-panel" id="dialPanel">
+            <div class="dial-top-row">
+              <button class="scene-live-pill" id="dialScenePill" type="button" style="display:none;"></button>
+              <button class="circle-btn" id="dialSettingsBtn" type="button" title="進設定">⚙</button>
+              <button class="circle-btn" id="dialCloseBtn" type="button" title="關閉">✕</button>
+            </div>
+            <div class="dial-mid">
+              <div class="sat-col">
+                <button class="sat-pill sel" id="satMedia" type="button">🔊<br>媒體</button>
+                <button class="sat-pill" id="satBright" type="button">☀️<br>亮度</button>
+                <button class="sat-pill" id="satRing" type="button">🔔<br>鈴聲</button>
+                <button class="sat-pill" id="satMore" type="button">⋯<br>情境</button>
+              </div>
+              <div class="knob-wrap" id="knobWrap">
+                <svg class="knob-svg" viewBox="0 0 214 214" id="knobSvg"></svg>
+                <div class="knob-center" id="knobCenter" title="點中心靜音 / 切換自動亮度">
+                  <div class="kc-tag" id="kcTag">VOL // CH1</div>
+                  <div class="kc-val" id="kcVal">60</div>
+                  <div class="kc-sub" id="kcSub">MEDIA</div>
+                </div>
+              </div>
+            </div>
+            <div class="more-scene-drawer" id="moreSceneDrawer">
+              <div class="msd-lbl">一指切換情境（再點一次可還原）</div>
+              <div class="msd-row" id="msdRow"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Phone Bottom View Tabs -->
+        <div class="phone-tabs">
+          <button class="ptab active" data-tab="settings" type="button"><span class="pi">⚙️</span><span>主設定頁</span></button>
+          <button class="ptab" data-tab="profiles" type="button"><span class="pi">🎛️</span><span>情境管理</span></button>
+          <button class="ptab" data-tab="dial" type="button"><span class="pi">🟠</span><span>喚出轉盤</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== RIGHT: SCENARIO SIMULATOR & GUARDRAILS ==================== -->
+    <div class="sim-panel">
+      <div class="panel-box">
+        <h2>🧪 真實生活事件模擬器（驗證「零驚嚇、不打架」）</h2>
+        <p class="lead">
+          先在左邊「情境管理」打開任意情境的自動開關（或直接按下方模擬按鈕，我們會自動啟用對應示範規則），觀察 <strong>優先權堆疊、散會自動還原、通話中暫緩、手動調整永不覆蓋</strong> 的真實行為：
+        </p>
+        <div class="sim-grid">
+          <button class="sim-btn" id="simWork" type="button">
+            <div class="sim-t"><span>💼 平日 09:00 上班開始</span><span id="stWork">OFF</span></div>
+            <div class="sim-s">時間排程觸發 → 鈴聲轉震動、媒體降 15%</div>
+          </button>
+          <button class="sim-btn" id="simMeeting" type="button">
+            <div class="sim-t"><span>🤫 14:00 行事曆會議開始</span><span id="stMeeting">OFF</span></div>
+            <div class="sim-s">高優先權壓過「上班」→ 散會再點一次自動彈回上班！</div>
+          </button>
+          <button class="sim-btn" id="simSleep" type="button">
+            <div class="sim-t"><span>🌙 23:15 插上充電（睡覺）</span><span id="stSleep">OFF</span></div>
+            <div class="sim-s">夜間＋充電複合條件 → 亮度 5%，鬧鐘 85% 絕不動！</div>
+          </button>
+          <button class="sim-btn" id="simBt" type="button">
+            <div class="sim-t"><span>🎧 連上藍牙耳機 AirPods</span><span id="stBt">OFF</span></div>
+            <div class="sim-s">免權限偵測音訊裝置 → 媒體 35% 安全音量，斷線還原</div>
+          </button>
+          <button class="sim-btn" id="simCall" type="button">
+            <div class="sim-t"><span>📞 模擬「正在通話中」</span><span id="stCall">未通話</span></div>
+            <div class="sim-s">開啟後再觸發任何自動規則 → 系統暫緩切換，掛斷才執行</div>
+          </button>
+          <button class="sim-btn" id="simManualVol" type="button">
+            <div class="sim-t"><span>👆 模擬用戶手動調高媒體音量</span><span>防打架</span></div>
+            <div class="sim-s">驗證：手動改完後，當前自動情境絕不會把音量硬改回去</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <h2>🛡️ 5 條防負評核心設計亮點（點完原型可逐條檢視）</h2>
+        <div class="guard-list">
+          <div class="guard-card">
+            <strong>1. 預設零自動介入（Opt-in）</strong>
+            <span>既有用戶更新後不會莫名被改音量；所有自動判斷皆由用戶逐一開啟。</span>
+          </div>
+          <div class="guard-card">
+            <strong>2. 改了一定告知＋1 秒還原</strong>
+            <span>自動切換時跳無聲靜默通知附「還原」鍵，主頁與轉盤永遠標明生效原因。</span>
+          </div>
+          <div class="guard-card">
+            <strong>3. 單向邊緣觸發、永不跟人手搶</strong>
+            <span>只在事件「剛進入」瞬間套用一次；之後用戶轉盤調整即尊重人手不覆寫。</span>
+          </div>
+          <div class="guard-card">
+            <strong>4. 鬧鐘神聖不動＋通話中暫緩</strong>
+            <span>編輯頁預設收合鬧鐘（維持原樣），通話中自動暫緩規則，杜絕 1 星慘案。</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <h2>📜 引擎決策即時紀錄（Guardrail Log）</h2>
+        <div class="log-box" id="logBox"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  // ==================== STATE ====================
+  const DEFAULT_PROFILES = [
+    {
+      id: 'work',
+      icon: '💼',
+      name: '上班',
+      applyMedia: true, media: 15,
+      applyRing: true, ringMode: 'vibrate', ringVol: 20,
+      applyBright: false, brightAuto: true, bright: 50,
+      applyNotif: false, notif: 20,
+      applyAlarm: false, alarm: 85,
+      triggerType: 'schedule', // 'manual' | 'schedule' | 'night_charge' | 'bluetooth' | 'calendar'
+      autoEnabled: false,      // OPT-IN default OFF!
+      startTime: '09:00', endTime: '18:00',
+      days: [1,2,3,4,5],
+      btDevice: 'AirPods Pro',
+      autoRevert: true,
+      priority: 20
+    },
+    {
+      id: 'home',
+      icon: '🏠',
+      name: '在家',
+      applyMedia: true, media: 60,
+      applyRing: true, ringMode: 'normal', ringVol: 70,
+      applyBright: true, brightAuto: true, bright: 65,
+      applyNotif: false, notif: 50,
+      applyAlarm: false, alarm: 85,
+      triggerType: 'manual',
+      autoEnabled: false,
+      startTime: '18:30', endTime: '23:00',
+      days: [0,1,2,3,4,5,6],
+      btDevice: 'Home Speaker',
+      autoRevert: false,
+      priority: 10
+    },
+    {
+      id: 'meeting',
+      icon: '🤫',
+      name: '會議',
+      applyMedia: true, media: 0,
+      applyRing: true, ringMode: 'vibrate', ringVol: 0,
+      applyBright: true, brightAuto: false, bright: 40,
+      applyNotif: false, notif: 0,
+      applyAlarm: false, alarm: 85,
+      triggerType: 'calendar',
+      autoEnabled: false,
+      startTime: '14:00', endTime: '15:00',
+      days: [1,2,3,4,5],
+      btDevice: 'AirPods Pro',
+      autoRevert: true,
+      priority: 80
+    },
+    {
+      id: 'sleep',
+      icon: '🌙',
+      name: '睡覺',
+      applyMedia: true, media: 10,
+      applyRing: true, ringMode: 'silent', ringVol: 0,
+      applyBright: true, brightAuto: false, bright: 5,
+      applyNotif: false, notif: 0,
+      applyAlarm: false, alarm: 85,
+      triggerType: 'night_charge',
+      autoEnabled: false,
+      startTime: '23:00', endTime: '07:00',
+      days: [0,1,2,3,4,5,6],
+      btDevice: 'AirPods Pro',
+      autoRevert: true,
+      priority: 50
+    },
+    {
+      id: 'earbuds',
+      icon: '🎧',
+      name: '耳機安全音量',
+      applyMedia: true, media: 35,
+      applyRing: false, ringMode: 'vibrate', ringVol: 40,
+      applyBright: false, brightAuto: true, bright: 60,
+      applyNotif: false, notif: 30,
+      applyAlarm: false, alarm: 85,
+      triggerType: 'bluetooth',
+      autoEnabled: false,
+      startTime: '08:00', endTime: '22:00',
+      days: [0,1,2,3,4,5,6],
+      btDevice: 'AirPods Pro',
+      autoRevert: true,
+      priority: 65
+    }
+  ];
+
+  const ICONS = ['💼','🏠','🤫','🌙','🎧','🚗','🎮','📚','🏋️','✈️'];
+  const DAY_LABELS = ['日','一','二','三','四','五','六'];
+  const BT_DEVICES = ['AirPods Pro', 'Tesla Model 3', 'WH-1000XM5', '家用藍牙音響'];
+
+  let state = createInitialState();
+
+  function createInitialState() {
+    return {
+      screen: 'settings', // 'settings' | 'profiles' | 'editor'
+      editingId: null,
+      showAdvancedInEditor: false,
+      dialOpen: false,
+      dialMoreOpen: false,
+      dialChannel: 'media', // 'media' | 'bright' | 'ring'
+      profiles: JSON.parse(JSON.stringify(DEFAULT_PROFILES)),
+
+      // Live simulated device audio/brightness
+      sys: {
+        media: 60,
+        ringMode: 'normal', // 'normal' | 'vibrate' | 'silent'
+        ringVol: 70,
+        brightAuto: true,
+        bright: 65,
+        alarm: 85
+      },
+
+      // Active scene tracking & revert snapshot
+      activeSceneId: null,
+      activeReason: '',
+      activeSource: null, // 'manual' | 'auto'
+      manualOverrideDirty: false,
+      baselineSnapshot: null, // saved before entering active auto/revertable scene
+
+      // Simulated environmental conditions
+      env: {
+        workTime: false,
+        meetingNow: false,
+        nightCharging: false,
+        btConnected: false,
+        inCall: false
+      },
+      pendingReevalAfterCall: false,
+      logs: []
+    };
+  }
+
+  let notifTimer = null;
+
+  // ==================== LOGGING ====================
+  function addLog(msg, cls = 'log-info') {
+    const now = new Date();
+    const ts = now.toTimeString().slice(0, 8);
+    state.logs.unshift({ ts, msg, cls });
+    if (state.logs.length > 30) state.logs.pop();
+    renderLogs();
+  }
+
+  function renderLogs() {
+    const box = document.getElementById('logBox');
+    box.innerHTML = state.logs.map(l =>
+      `<div class="log-line"><span class="log-ts">${l.ts}</span><span class="${l.cls}">${l.msg}</span></div>`
+    ).join('');
+  }
+
+  // ==================== NOTIFICATION BANNER ====================
+  function showNotif(icon, title, sub, showUndo = true) {
+    const el = document.getElementById('notifBanner');
+    document.getElementById('notifIco').textContent = icon;
+    document.getElementById('notifTitle').textContent = title;
+    document.getElementById('notifSub').textContent = sub;
+    document.getElementById('notifUndoBtn').style.display = showUndo ? 'inline-block' : 'none';
+    el.classList.add('show');
+    clearTimeout(notifTimer);
+    notifTimer = setTimeout(() => el.classList.remove('show'), 5200);
+  }
+
+  // ==================== ENGINE: APPLY / REVERT / PRIORITY ====================
+  function cloneSys() {
+    return { ...state.sys };
+  }
+
+  function restoreBaseline(reasonText) {
+    if (state.baselineSnapshot) {
+      state.sys = { ...state.baselineSnapshot };
+      state.baselineSnapshot = null;
+    }
+    const prev = getProfile(state.activeSceneId);
+    state.activeSceneId = null;
+    state.activeReason = '';
+    state.activeSource = null;
+    state.manualOverrideDirty = false;
+    addLog(`↩️ ${reasonText}${prev ? `（退出「${prev.name}」，已還原原始音量與亮度）` : ''}`, 'log-ok');
+    renderAll();
+  }
+
+  function applyProfile(profile, source, reason) {
+    if (!state.baselineSnapshot) {
+      state.baselineSnapshot = cloneSys();
+    }
+    if (profile.applyMedia) state.sys.media = profile.media;
+    if (profile.applyRing) {
+      state.sys.ringMode = profile.ringMode;
+      if (profile.ringMode === 'normal') state.sys.ringVol = profile.ringVol;
+    }
+    if (profile.applyBright) {
+      state.sys.brightAuto = profile.brightAuto;
+      if (!profile.brightAuto) state.sys.bright = profile.bright;
+    }
+    if (profile.applyAlarm) {
+      state.sys.alarm = profile.alarm;
+    }
+    state.activeSceneId = profile.id;
+    state.activeSource = source;
+    state.activeReason = reason;
+    state.manualOverrideDirty = false;
+
+    const alarmNote = profile.applyAlarm ? `鬧鐘 ${profile.alarm}%` : '鬧鐘不動(安全)';
+    addLog(`✅ [${source === 'auto' ? '自動' : '手動'}] 套用「${profile.icon} ${profile.name}」｜${reason}｜${alarmNote}`, 'log-ok');
+
+    if (source === 'auto') {
+      showNotif(profile.icon, `已自動套用「${profile.name}」`, `原因：${reason}（點擊右側可立即還原）`, true);
+    } else {
+      showNotif(profile.icon, `已切換「${profile.name}」`, `手動套用 · 點「還原」可退回先前狀態`, true);
+    }
+    renderAll();
+  }
+
+  function evaluateAutoRules(triggerEventLabel) {
+    // Call-Safe Guardrail!
+    if (state.env.inCall) {
+      state.pendingReevalAfterCall = true;
+      addLog(`📞 [防打斷保護] 偵測到通話中，暫緩處理「${triggerEventLabel}」（掛斷後再判斷）`, 'log-warn');
+      showNotif('📞', '通話中，已暫緩自動切換', '掛斷電話後將自動套用對應情境', false);
+      renderAll();
+      return;
+    }
+
+    // Manual lock respect: if user manually applied a scene, don't override unless same event or cleared
+    if (state.activeSource === 'manual' && state.activeSceneId) {
+      addLog(`✋ [手動優先] 目前為手動鎖定「${getProfile(state.activeSceneId)?.name}」，自動規則不搶控`, 'log-warn');
+      renderAll();
+      return;
+    }
+
+    // Collect all currently matching auto-enabled profiles
+    const candidates = [];
+    for (const p of state.profiles) {
+      if (!p.autoEnabled) continue;
+      if (p.triggerType === 'calendar' && state.env.meetingNow) {
+        candidates.push({ profile: p, reason: '行事曆忙碌會議（至 15:00）' });
+      } else if (p.triggerType === 'bluetooth' && state.env.btConnected) {
+        candidates.push({ profile: p, reason: `已連線藍牙：${p.btDevice}` });
+      } else if (p.triggerType === 'night_charge' && state.env.nightCharging) {
+        candidates.push({ profile: p, reason: `夜間 ${p.startTime}–${p.endTime} ＋ 充電中` });
+      } else if (p.triggerType === 'schedule' && state.env.workTime) {
+        candidates.push({ profile: p, reason: `平日排程 ${p.startTime}–${p.endTime}` });
+      }
+    }
+
+    // Sort by Priority Stack (highest first)
+    candidates.sort((a, b) => b.profile.priority - a.profile.priority);
+
+    if (candidates.length === 0) {
+      if (state.activeSource === 'auto' && state.activeSceneId) {
+        const cur = getProfile(state.activeSceneId);
+        if (!cur || cur.autoRevert) {
+          restoreBaseline(`條件結束（${triggerEventLabel}）`);
+        } else {
+          state.activeSceneId = null;
+          state.activeSource = null;
+          state.activeReason = '';
+          addLog(`ℹ️ 條件結束，此情境未開啟自動還原，維持目前音量`, 'log-info');
+          renderAll();
+        }
+      } else {
+        addLog(`ℹ️ 事件「${triggerEventLabel}」無啟用中的自動規則命中`, 'log-info');
+        renderAll();
+      }
+      return;
+    }
+
+    const winner = candidates[0];
+    // Edge-Triggered Only: if already in this exact scene, NEVER overwrite user's manual tweaks!
+    if (state.activeSceneId === winner.profile.id && state.activeSource === 'auto') {
+      addLog(`🛡️ [防打架] 已在「${winner.profile.name}」內，不重複覆寫用戶手動設定`, 'log-warn');
+      renderAll();
+      return;
+    }
+
+    if (candidates.length > 1) {
+      addLog(`⚖️ [優先權堆疊] 同時命中 ${candidates.map(c => c.profile.name).join(' > ')} → 由「${winner.profile.name}」勝出`, 'log-info');
+    }
+    applyProfile(winner.profile, 'auto', winner.reason);
+  }
+
+  function getProfile(id) {
+    return state.profiles.find(p => p.id === id) || null;
+  }
+
+  function formatProfileSummary(p) {
+    const parts = [];
+    if (p.applyMedia) parts.push(`媒體 ${p.media}%`);
+    if (p.applyRing) {
+      parts.push(p.ringMode === 'normal' ? `鈴聲 ${p.ringVol}%` : p.ringMode === 'vibrate' ? '鈴聲 震動' : '鈴聲 靜音');
+    }
+    if (p.applyBright) {
+      parts.push(p.brightAuto ? '亮度 自動' : `亮度 ${p.bright}%`);
+    }
+    if (p.applyAlarm) parts.push(`鬧鐘 ${p.alarm}%`);
+    return parts.length ? parts.join(' · ') : '尚未勾選調整項目';
+  }
+
+  function formatTriggerLabel(p) {
+    if (!p.autoEnabled || p.triggerType === 'manual') return '⚪ 僅手動切換';
+    if (p.triggerType === 'schedule') return `⏰ 排程 ${p.startTime}–${p.endTime}`;
+    if (p.triggerType === 'night_charge') return `🔌 ${p.startTime}–${p.endTime} 充電`;
+    if (p.triggerType === 'bluetooth') return `🎧 藍牙 ${p.btDevice}`;
+    if (p.triggerType === 'calendar') return `📅 行事曆忙碌會議`;
+    return '⚪ 僅手動';
+  }
+
+  // ==================== RENDER PHONE HUD ====================
+  function renderHud() {
+    document.getElementById('hudMedia').textContent = state.sys.media === 0 ? '靜音' : `${state.sys.media}%`;
+    document.getElementById('hudRing').textContent =
+      state.sys.ringMode === 'vibrate' ? '📳 震動' :
+      state.sys.ringMode === 'silent' ? '🔇 靜音' : `${state.sys.ringVol}%`;
+    document.getElementById('hudBright').textContent = state.sys.brightAuto ? `自動 ${state.sys.bright}%` : `手動 ${state.sys.bright}%`;
+    document.getElementById('hudAlarm').textContent = `${state.sys.alarm}%`;
+
+    // Brightness veil effect
+    const normB = Math.max(0, Math.min(1, state.sys.bright / 100));
+    const veilOp = state.sys.brightAuto ? 0.04 : (0.72 * Math.pow(1 - normB, 1.55));
+    document.getElementById('brightVeil').style.opacity = veilOp.toFixed(3);
+
+    // Clock & status icons reflect simulated environment
+    const clock = state.env.nightCharging ? '23:15' : state.env.meetingNow ? '14:00' : state.env.workTime ? '09:00' : '17:20';
+    document.getElementById('phoneClock').textContent = clock;
+    const icons = [];
+    if (state.env.inCall) icons.push('📞');
+    if (state.env.btConnected) icons.push('🎧');
+    if (state.env.nightCharging) icons.push('⚡88%'); else icons.push('5G·82%');
+    document.getElementById('phoneIcons').textContent = icons.join(' ');
+  }
+
+  // ==================== RENDER PHONE SCREENS ====================
+  function renderPhoneBody() {
+    const body = document.getElementById('phoneBody');
+    if (state.screen === 'settings') renderSettingsScreen(body);
+    else if (state.screen === 'profiles') renderProfilesScreen(body);
+    else if (state.screen === 'editor') renderEditorScreen(body);
+  }
+
+  function renderSettingsScreen(body) {
+    const active = getProfile(state.activeSceneId);
+    const activeHtml = active
+      ? `<div class="active-strip ${state.manualOverrideDirty ? 'paused' : ''}">
+           <div>
+             <strong>生效中：${active.icon} ${active.name}</strong>
+             <div style="font-size:11px;color:#cbd5e1;margin-top:1px;">
+               ${state.manualOverrideDirty ? '你已手動微調音量，系統不會再覆寫' : state.activeReason}
+             </div>
+           </div>
+           <button class="mini-revert" id="btnQuickRevert" type="button">還原</button>
+         </div>`
+      : `<div class="active-strip idle">
+           <span>目前：一般模式（自動規則預設關閉，零意外干擾）</span>
+         </div>`;
+
+    const top4 = state.profiles.slice(0, 4);
+    const autoCount = state.profiles.filter(p => p.autoEnabled).length;
+
+    body.innerHTML = `
+      <div class="m3-header">
+        <div class="m3-h1">音量轉盤</div>
+        <span class="trig-badge">📬 訊息箱</span>
+      </div>
+      <p class="m3-desc">免無障礙權限，單手旋鈕掌控音量、藍牙與自動亮度。</p>
+
+      <!-- Clean Compact Scene Card (Zero bloat on Main Settings!) -->
+      <div class="m3-card">
+        <div class="m3-card-title">
+          <span>🎛️ 情境模式</span>
+          <span class="trig-badge ${autoCount > 0 ? 'auto-on' : ''}">${autoCount > 0 ? `已啟用 ${autoCount} 項自動` : '僅手動'}</span>
+        </div>
+        ${activeHtml}
+        <div class="quick-grid">
+          ${top4.map(p => `
+            <button class="scene-chip ${state.activeSceneId === p.id ? 'active' : ''}" data-quick="${p.id}" type="button">
+              <span class="sc-ico">${p.icon}</span>
+              <div style="min-width:0;">
+                <div class="sc-name">${p.name}</div>
+                <div class="sc-meta">${p.autoEnabled ? '自動開' : '一鍵套用'}</div>
+              </div>
+            </button>
+          `).join('')}
+        </div>
+        <button class="manage-btn" id="btnGoProfiles" type="button">
+          <span>管理情境與自動判斷規則</span>
+          <span>›</span>
+        </button>
+      </div>
+
+      <!-- Existing Settings preview to show visual restraint -->
+      <div class="m3-card" style="opacity:0.76;">
+        <div class="m3-card-title"><span>🟠 轉盤視覺風格</span><span style="font-size:11px;color:var(--orange);">工業點陣</span></div>
+        <p class="m3-desc" style="margin:0;">主設定頁只放上方一張精簡情境卡片，所有細節規則都收在「管理情境」子頁，沒在用情境的用戶完全不覺得雜亂。</p>
+      </div>
+    `;
+
+    const rev = document.getElementById('btnQuickRevert');
+    if (rev) rev.onclick = () => restoreBaseline('用戶點擊主頁還原');
+
+    document.getElementById('btnGoProfiles').onclick = () => {
+      state.screen = 'profiles';
+      renderAll();
+    };
+
+    body.querySelectorAll('[data-quick]').forEach(btn => {
+      btn.onclick = () => {
+        const id = btn.dataset.quick;
+        if (state.activeSceneId === id) {
+          restoreBaseline('再次點擊同情境，退回原狀');
+        } else {
+          const p = getProfile(id);
+          if (p) applyProfile(p, 'manual', '主設定頁一鍵套用');
+        }
+      };
+    });
+  }
+
+  function renderProfilesScreen(body) {
+    const active = getProfile(state.activeSceneId);
+    body.innerHTML = `
+      <div class="m3-header">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="m3-back" id="btnBackToSettings" type="button">←</button>
+          <div class="m3-h1">情境管理</div>
+        </div>
+        <button class="sm-btn apply" id="btnAddProfile" type="button">＋ 新增</button>
+      </div>
+
+      ${active ? `
+        <div class="active-strip">
+          <div>
+            <strong>目前生效：${active.icon} ${active.name}</strong>
+            <div style="font-size:11px;color:#cbd5e1;">${state.activeReason}</div>
+          </div>
+          <button class="mini-revert" id="btnProfRevert" type="button">退出還原</button>
+        </div>` : `
+        <p class="m3-desc">打開右側開關即可啟用該情境的自動判斷。所有規則皆為「進入瞬間套用一次」，絕不與你的手動調整打架。</p>
+      `}
+
+      ${state.profiles.map(p => `
+        <div class="profile-row ${state.activeSceneId === p.id ? 'active' : ''}">
+          <div class="pr-top">
+            <div class="pr-left">
+              <div class="pr-ico">${p.icon}</div>
+              <div style="min-width:0;">
+                <div class="pr-name">${p.name}</div>
+                <div class="pr-sum">${formatProfileSummary(p)}</div>
+              </div>
+            </div>
+            <label class="switch" title="開啟/關閉此情境的自動判斷">
+              <input type="checkbox" data-auto-toggle="${p.id}" ${p.autoEnabled ? 'checked' : ''} ${p.triggerType === 'manual' ? 'disabled' : ''} />
+              <span class="slider-sw"></span>
+            </label>
+          </div>
+          <div class="pr-bottom">
+            <span class="trig-badge ${p.autoEnabled ? 'auto-on' : ''}">${formatTriggerLabel(p)}</span>
+            <div class="pr-actions">
+              <button class="sm-btn" data-edit="${p.id}" type="button">編輯</button>
+              <button class="sm-btn apply" data-apply="${p.id}" type="button">${state.activeSceneId === p.id ? '還原' : '套用'}</button>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+
+      <div class="safe-note">
+        🔒 免無障礙、免背景定位（GPS/Wi-Fi SSID）：若需「到家／到公司」定位觸發，可透過系統捷徑串接三星 Modes &amp; Routines 或 vivo 智慧場景。
+      </div>
+    `;
+
+    document.getElementById('btnBackToSettings').onclick = () => {
+      state.screen = 'settings';
+      renderAll();
+    };
+    const rev = document.getElementById('btnProfRevert');
+    if (rev) rev.onclick = () => restoreBaseline('用戶點擊退出情境');
+
+    document.getElementById('btnAddProfile').onclick = () => {
+      const newId = 'custom_' + Date.now();
+      state.profiles.push({
+        id: newId,
+        icon: '🚗',
+        name: '開車模式',
+        applyMedia: true, media: 75,
+        applyRing: false, ringMode: 'normal', ringVol: 60,
+        applyBright: true, brightAuto: true, bright: 75,
+        applyNotif: false, notif: 40,
+        applyAlarm: false, alarm: 85,
+        triggerType: 'bluetooth',
+        autoEnabled: false,
+        startTime: '08:00', endTime: '20:00',
+        days: [1,2,3,4,5],
+        btDevice: 'Tesla Model 3',
+        autoRevert: true,
+        priority: 65
+      });
+      state.editingId = newId;
+      state.showAdvancedInEditor = false;
+      state.screen = 'editor';
+      addLog('➕ 新增自訂情境「🚗 開車模式」', 'log-info');
+      renderAll();
+    };
+
+    body.querySelectorAll('[data-auto-toggle]').forEach(inp => {
+      inp.onchange = () => {
+        const p = getProfile(inp.dataset.autoToggle);
+        if (!p) return;
+        p.autoEnabled = inp.checked;
+        addLog(`${p.autoEnabled ? '🟢 開啟' : '⚪ 關閉'}「${p.name}」自動判斷（${formatTriggerLabel(p)}）`, 'log-info');
+        evaluateAutoRules(`切換「${p.name}」自動開關`);
+      };
+    });
+
+    body.querySelectorAll('[data-edit]').forEach(btn => {
+      btn.onclick = () => {
+        state.editingId = btn.dataset.edit;
+        state.showAdvancedInEditor = false;
+        state.screen = 'editor';
+        renderAll();
+      };
+    });
+
+    body.querySelectorAll('[data-apply]').forEach(btn => {
+      btn.onclick = () => {
+        const id = btn.dataset.apply;
+        if (state.activeSceneId === id) {
+          restoreBaseline('手動退出情境');
+        } else {
+          const p = getProfile(id);
+          if (p) applyProfile(p, 'manual', '情境列表一鍵套用');
+        }
+      };
+    });
+  }
+
+  function renderEditorScreen(body) {
+    const p = getProfile(state.editingId);
+    if (!p) { state.screen = 'profiles'; renderAll(); return; }
+
+    body.innerHTML = `
+      <div class="m3-header">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="m3-back" id="btnEdBack" type="button">←</button>
+          <div class="m3-h1">編輯情境</div>
+        </div>
+        <button class="sm-btn apply" id="btnEdSave" type="button">完成</button>
+      </div>
+
+      <div class="ed-input-row">
+        <div class="pr-ico" style="font-size:20px;">${p.icon}</div>
+        <input class="ed-input" id="edName" value="${p.name}" maxlength="12" />
+      </div>
+      <div class="icon-picker">
+        ${ICONS.map(ic => `<button class="ico-opt ${p.icon === ic ? 'sel' : ''}" data-ic="${ic}" type="button">${ic}</button>`).join('')}
+      </div>
+
+      <div class="ed-section">1. 套用時要調整什麼（未開啟者維持原樣不動）</div>
+
+      <!-- Media -->
+      <div class="ch-box ${p.applyMedia ? '' : 'disabled'}">
+        <div class="ch-head">
+          <span>🔊 媒體音量</span>
+          <label class="switch"><input type="checkbox" id="edApplyMedia" ${p.applyMedia ? 'checked' : ''} /><span class="slider-sw"></span></label>
+        </div>
+        ${p.applyMedia ? `
+          <div class="ch-ctrl range-row">
+            <input type="range" id="edMediaRange" min="0" max="100" step="5" value="${p.media}" />
+            <strong id="edMediaVal" style="width:40px;text-align:right;">${p.media}%</strong>
+          </div>` : ''}
+      </div>
+
+      <!-- Ring -->
+      <div class="ch-box ${p.applyRing ? '' : 'disabled'}">
+        <div class="ch-head">
+          <span>🔔 鈴聲模式</span>
+          <label class="switch"><input type="checkbox" id="edApplyRing" ${p.applyRing ? 'checked' : ''} /><span class="slider-sw"></span></label>
+        </div>
+        ${p.applyRing ? `
+          <div class="ch-ctrl">
+            <div class="seg-row">
+              <button class="seg-btn ${p.ringMode === 'normal' ? 'sel' : ''}" data-rm="normal" type="button">正常</button>
+              <button class="seg-btn ${p.ringMode === 'vibrate' ? 'sel' : ''}" data-rm="vibrate" type="button">震動</button>
+              <button class="seg-btn ${p.ringMode === 'silent' ? 'sel' : ''}" data-rm="silent" type="button">靜音</button>
+            </div>
+            ${p.ringMode === 'normal' ? `
+              <div class="range-row">
+                <input type="range" id="edRingRange" min="10" max="100" step="10" value="${p.ringVol}" />
+                <strong id="edRingVal" style="width:40px;text-align:right;">${p.ringVol}%</strong>
+              </div>` : `<div style="font-size:11px;color:var(--muted);">${p.ringMode === 'silent' ? '完全靜音需選配「勿擾存取權限」，否則自動降級為震動。' : '切換為震動完全免額外權限。'}</div>`}
+          </div>` : ''}
+      </div>
+
+      <!-- Brightness -->
+      <div class="ch-box ${p.applyBright ? '' : 'disabled'}">
+        <div class="ch-head">
+          <span>☀️ 螢幕亮度</span>
+          <label class="switch"><input type="checkbox" id="edApplyBright" ${p.applyBright ? 'checked' : ''} /><span class="slider-sw"></span></label>
+        </div>
+        ${p.applyBright ? `
+          <div class="ch-ctrl">
+            <div class="seg-row two">
+              <button class="seg-btn ${p.brightAuto ? 'sel' : ''}" data-ba="1" type="button">A 自動亮度</button>
+              <button class="seg-btn ${!p.brightAuto ? 'sel' : ''}" data-ba="0" type="button">手動指定 %</button>
+            </div>
+            ${!p.brightAuto ? `
+              <div class="range-row">
+                <input type="range" id="edBrightRange" min="0" max="100" step="5" value="${p.bright}" />
+                <strong id="edBrightVal" style="width:40px;text-align:right;">${p.bright}%</strong>
+              </div>` : ''}
+          </div>` : ''}
+      </div>
+
+      <!-- Collapsed Advanced (Alarm Safety!) -->
+      <button class="adv-toggle" id="btnAdvToggle" type="button">
+        ${state.showAdvancedInEditor ? '▾ 收合進階頻道（通知 / 鬧鐘）' : '▸ 展開進階頻道（通知 / 鬧鐘，預設安全不動）'}
+      </button>
+      ${state.showAdvancedInEditor ? `
+        <div class="ch-box ${p.applyAlarm ? '' : 'disabled'}">
+          <div class="ch-head">
+            <span>⏰ 鬧鐘音量</span>
+            <label class="switch"><input type="checkbox" id="edApplyAlarm" ${p.applyAlarm ? 'checked' : ''} /><span class="slider-sw"></span></label>
+          </div>
+          ${p.applyAlarm ? `
+            <div class="ch-ctrl range-row">
+              <input type="range" id="edAlarmRange" min="20" max="100" step="5" value="${p.alarm}" />
+              <strong id="edAlarmVal" style="width:40px;text-align:right;">${p.alarm}%</strong>
+            </div>` : '<div style="font-size:11px;color:#6ee7b7;margin-top:4px;">🛡️ 建議保持關閉，絕不會不小心把明早鬧鐘關掉。</div>'}
+        </div>
+      ` : ''}
+
+      <div class="ed-section">2. 何時自動切換（單選，絕不複雜）</div>
+      <div class="trig-radio">
+        ${renderTrigOption(p, 'manual', '⚪ 僅手動切換', '最單純，完全不會自動干擾你')}
+        ${renderTrigOption(p, 'schedule', '⏰ 固定時段排程（免權限）', '例：平日 09:00–18:00 自動進上班模式')}
+        ${renderTrigOption(p, 'night_charge', '🔌 夜間＋充電中（免權限）', '指定時段插上充電才進睡覺，拔線或天亮自動還原')}
+        ${renderTrigOption(p, 'bluetooth', '🎧 連上指定藍牙裝置（免權限）', '連上指定耳機／車機自動套用，斷線自動還原')}
+        ${renderTrigOption(p, 'calendar', '📅 行事曆忙碌會議（選配日曆權限）', '有「忙碌」行程自動靜音，散會自動彈回原本模式')}
+      </div>
+
+      <div class="ed-section">3. 安全退場</div>
+      <div class="ch-box">
+        <div class="ch-head">
+          <div>
+            <div>結束時自動還原原本音量</div>
+            <div style="font-size:11px;color:var(--muted);font-weight:400;">散會、拔充電或斷開藍牙後自動恢復</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="edAutoRevert" ${p.autoRevert ? 'checked' : ''} /><span class="slider-sw"></span></label>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button class="manage-btn" id="btnTestProfile" style="justify-content:center;" type="button">▶ 立刻試套用</button>
+      </div>
+    `;
+
+    // Wire editor events
+    document.getElementById('btnEdBack').onclick = () => { state.screen = 'profiles'; renderAll(); };
+    document.getElementById('btnEdSave').onclick = () => { state.screen = 'profiles'; addLog(`💾 已儲存情境「${p.icon} ${p.name}」`, 'log-ok'); renderAll(); };
+    document.getElementById('edName').oninput = (e) => { p.name = e.target.value || '未命名'; };
+
+    body.querySelectorAll('[data-ic]').forEach(b => b.onclick = () => { p.icon = b.dataset.ic; renderAll(); });
+
+    document.getElementById('edApplyMedia').onchange = (e) => { p.applyMedia = e.target.checked; renderAll(); };
+    const mr = document.getElementById('edMediaRange');
+    if (mr) mr.oninput = (e) => { p.media = +e.target.value; document.getElementById('edMediaVal').textContent = `${p.media}%`; };
+
+    document.getElementById('edApplyRing').onchange = (e) => { p.applyRing = e.target.checked; renderAll(); };
+    body.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { p.ringMode = b.dataset.rm; renderAll(); });
+    const rr = document.getElementById('edRingRange');
+    if (rr) rr.oninput = (e) => { p.ringVol = +e.target.value; document.getElementById('edRingVal').textContent = `${p.ringVol}%`; };
+
+    document.getElementById('edApplyBright').onchange = (e) => { p.applyBright = e.target.checked; renderAll(); };
+    body.querySelectorAll('[data-ba]').forEach(b => b.onclick = () => { p.brightAuto = (b.dataset.ba === '1'); renderAll(); });
+    const br = document.getElementById('edBrightRange');
+    if (br) br.oninput = (e) => { p.bright = +e.target.value; document.getElementById('edBrightVal').textContent = `${p.bright}%`; };
+
+    document.getElementById('btnAdvToggle').onclick = () => { state.showAdvancedInEditor = !state.showAdvancedInEditor; renderAll(); };
+    const aa = document.getElementById('edApplyAlarm');
+    if (aa) aa.onchange = (e) => { p.applyAlarm = e.target.checked; renderAll(); };
+    const ar = document.getElementById('edAlarmRange');
+    if (ar) ar.oninput = (e) => { p.alarm = +e.target.value; document.getElementById('edAlarmVal').textContent = `${p.alarm}%`; };
+
+    body.querySelectorAll('[data-trig]').forEach(el => {
+      el.onclick = (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.classList.contains('day-btn')) return;
+        p.triggerType = el.dataset.trig;
+        p.autoEnabled = (p.triggerType !== 'manual');
+        if (p.triggerType === 'calendar') p.priority = 80;
+        else if (p.triggerType === 'bluetooth') p.priority = 65;
+        else if (p.triggerType === 'night_charge') p.priority = 50;
+        else if (p.triggerType === 'schedule') p.priority = 20;
+        renderAll();
+      };
+    });
+
+    const st = document.getElementById('edStartTime');
+    if (st) st.onchange = (e) => { p.startTime = e.target.value; };
+    const et = document.getElementById('edEndTime');
+    if (et) et.onchange = (e) => { p.endTime = e.target.value; };
+    body.querySelectorAll('[data-day]').forEach(b => {
+      b.onclick = (e) => {
+        e.stopPropagation();
+        const d = +b.dataset.day;
+        if (p.days.includes(d)) p.days = p.days.filter(x => x !== d);
+        else p.days.push(d);
+        renderAll();
+      };
+    });
+    const btSel = document.getElementById('edBtSelect');
+    if (btSel) btSel.onchange = (e) => { p.btDevice = e.target.value; };
+
+    document.getElementById('edAutoRevert').onchange = (e) => { p.autoRevert = e.target.checked; };
+    document.getElementById('btnTestProfile').onclick = () => { applyProfile(p, 'manual', '編輯頁即時試套用'); };
+  }
+
+  function renderTrigOption(p, type, title, sub) {
+    const sel = p.triggerType === type;
+    let extra = '';
+    if (sel && (type === 'schedule' || type === 'night_charge')) {
+      extra = `
+        <div class="trig-sub">
+          <div class="time-inputs">
+            <span>時段：</span>
+            <input type="time" id="edStartTime" value="${p.startTime}" />
+            <span>～</span>
+            <input type="time" id="edEndTime" value="${p.endTime}" />
+          </div>
+          <div class="days-row">
+            ${DAY_LABELS.map((dl, idx) => `<button class="day-btn ${p.days.includes(idx) ? 'sel' : ''}" data-day="${idx}" type="button">${dl}</button>`).join('')}
+          </div>
+        </div>`;
+    } else if (sel && type === 'bluetooth') {
+      extra = `
+        <div class="trig-sub">
+          選擇曾連線的藍牙音訊裝置：
+          <select id="edBtSelect" style="margin-top:5px;width:100%;background:#0d1018;color:#fff;border:1px solid rgba(255,255,255,0.2);padding:6px;border-radius:8px;">
+            ${BT_DEVICES.map(dev => `<option value="${dev}" ${p.btDevice === dev ? 'selected' : ''}>🎧 ${dev}</option>`).join('')}
+          </select>
+        </div>`;
+    } else if (sel && type === 'calendar') {
+      extra = `<div class="trig-sub" style="color:#6ee7b7;">✓ 自動排除「全天活動」與「有空」行程，只在真正開會時靜音。</div>`;
+    }
+    return `
+      <div class="trig-opt ${sel ? 'sel' : ''}" data-trig="${type}">
+        <div class="trig-opt-t"><span>${title}</span><span>${sel ? '✓' : ''}</span></div>
+        <div class="trig-opt-s">${sub}</div>
+        ${extra}
+      </div>`;
+  }
+
+  // ==================== DIAL OVERLAY RENDER & INTERACTION ====================
+  function renderDial() {
+    const scrim = document.getElementById('dialScrim');
+    scrim.classList.toggle('open', state.dialOpen);
+
+    // Subtle scene pill on dial ONLY when a scene is active (zero clutter otherwise!)
+    const pill = document.getElementById('dialScenePill');
+    const active = getProfile(state.activeSceneId);
+    if (active) {
+      pill.style.display = 'inline-flex';
+      pill.textContent = `${active.icon} ${active.name} · 點此退出 ✕`;
+    } else {
+      pill.style.display = 'none';
+    }
+
+    // Satellite highlight
+    document.getElementById('satMedia').className = 'sat-pill' + (state.dialChannel === 'media' ? ' sel' : '');
+    document.getElementById('satBright').className = 'sat-pill' + (state.dialChannel === 'bright' ? ' bright-sel' : '');
+    document.getElementById('satRing').className = 'sat-pill' + (state.dialChannel === 'ring' ? ' sel' : '');
+    document.getElementById('satMore').className = 'sat-pill' + (state.dialMoreOpen ? ' sel' : '');
+
+    // More drawer quick scenes
+    const drawer = document.getElementById('moreSceneDrawer');
+    drawer.classList.toggle('open', state.dialMoreOpen);
+    document.getElementById('msdRow').innerHTML = state.profiles.slice(0, 4).map(p => `
+      <button class="msd-btn ${state.activeSceneId === p.id ? 'active' : ''}" data-dial-scene="${p.id}" type="button">
+        ${p.icon}<br>${p.name}
+      </button>
+    `).join('');
+    drawer.querySelectorAll('[data-dial-scene]').forEach(b => {
+      b.onclick = () => {
+        const id = b.dataset.dialScene;
+        if (state.activeSceneId === id) restoreBaseline('於轉盤退出情境');
+        else { const p = getProfile(id); if (p) applyProfile(p, 'manual', '於轉盤一指切換'); }
+      };
+    });
+
+    // Nothing/TE 24 LED dots SVG
+    let val = 0, accent = '#ff4d00', tag = 'VOL // CH1', sub = 'MEDIA';
+    if (state.dialChannel === 'media') {
+      val = state.sys.media;
+      accent = val === 0 ? '#525560' : '#ff4d00';
+      tag = state.env.btConnected ? 'BT // AUD' : 'VOL // CH1';
+      sub = val === 0 ? 'MUTED' : `MEDIA ${val}%`;
+    } else if (state.dialChannel === 'bright') {
+      val = state.sys.bright;
+      accent = '#ffe600';
+      tag = 'LUM // NIT';
+      sub = state.sys.brightAuto ? 'AUTO' : 'MANUAL';
+    } else {
+      val = state.sys.ringMode === 'normal' ? state.sys.ringVol : 0;
+      accent = state.sys.ringMode === 'normal' ? '#39ff88' : '#525560';
+      tag = 'RNG // SYS';
+      sub = state.sys.ringMode === 'vibrate' ? 'VIBRATE' : state.sys.ringMode === 'silent' ? 'SILENT' : 'RING';
+    }
+
+    document.getElementById('kcTag').textContent = tag;
+    document.getElementById('kcVal').textContent = (state.dialChannel === 'ring' && state.sys.ringMode !== 'normal') ? '--' : String(val).padStart(2, '0');
+    document.getElementById('kcSub').textContent = sub;
+
+    const svg = document.getElementById('knobSvg');
+    const activeDots = Math.round((val / 100) * 24);
+    let dots = '';
+    for (let i = 0; i < 24; i++) {
+      const rad = ((i * 15) - 90) * Math.PI / 180;
+      const cx = (107 + 78 * Math.cos(rad)).toFixed(1);
+      const cy = (107 + 78 * Math.sin(rad)).toFixed(1);
+      const isHead = i === activeDots - 1 && activeDots > 0;
+      const isOn = i < activeDots;
+      const fill = isHead ? '#ffffff' : isOn ? accent : '#23252c';
+      const r = isHead ? 4.4 : 3.4;
+      dots += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" />`;
+    }
+    svg.innerHTML = `<circle cx="107" cy="107" r="95" fill="none" stroke="#252730" stroke-dasharray="2 5" />${dots}`;
+  }
+
+  // Dial circular drag
+  let dragging = false, lastAng = null, accum = 0;
+  const knobWrap = document.getElementById('knobWrap');
+  knobWrap.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('#knobCenter')) return;
+    e.preventDefault();
+    knobWrap.setPointerCapture(e.pointerId);
+    const rect = knobWrap.getBoundingClientRect();
+    lastAng = Math.atan2(e.clientY - (rect.top + rect.height / 2), e.clientX - (rect.left + rect.width / 2));
+    accum = 0;
+    dragging = true;
+  });
+  knobWrap.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const rect = knobWrap.getBoundingClientRect();
+    const ang = Math.atan2(e.clientY - (rect.top + rect.height / 2), e.clientX - (rect.left + rect.width / 2));
+    let delta = ang - lastAng;
+    if (delta > Math.PI) delta -= Math.PI * 2;
+    if (delta < -Math.PI) delta += Math.PI * 2;
+    lastAng = ang;
+    accum += delta;
+    const stepRad = (18 * Math.PI) / 180;
+    while (accum >= stepRad) { accum -= stepRad; stepDial(1); }
+    while (accum <= -stepRad) { accum += stepRad; stepDial(-1); }
+  });
+  knobWrap.addEventListener('pointerup', () => { dragging = false; });
+  knobWrap.addEventListener('pointercancel', () => { dragging = false; });
+
+  function stepDial(dir) {
+    if (state.dialChannel === 'media') {
+      state.sys.media = Math.max(0, Math.min(100, state.sys.media + dir * 5));
+    } else if (state.dialChannel === 'bright') {
+      state.sys.brightAuto = false;
+      state.sys.bright = Math.max(0, Math.min(100, state.sys.bright + dir * 5));
+    } else {
+      if (dir > 0 && state.sys.ringMode !== 'normal') state.sys.ringMode = 'normal';
+      state.sys.ringVol = Math.max(0, Math.min(100, state.sys.ringVol + dir * 10));
+    }
+    if (state.activeSceneId && !state.manualOverrideDirty) {
+      state.manualOverrideDirty = true;
+      addLog('👆 [手動覆寫] 你於轉盤調整了數值 → 系統尊重人手，不再強制改回！', 'log-warn');
+    }
+    renderAll();
+  }
+
+  // ==================== SIMULATOR BUTTONS ====================
+  function renderSimButtons() {
+    document.getElementById('simWork').classList.toggle('active', state.env.workTime);
+    document.getElementById('stWork').textContent = state.env.workTime ? 'ON' : 'OFF';
+    document.getElementById('simMeeting').classList.toggle('active', state.env.meetingNow);
+    document.getElementById('stMeeting').textContent = state.env.meetingNow ? '進行中' : 'OFF';
+    document.getElementById('simSleep').classList.toggle('active', state.env.nightCharging);
+    document.getElementById('stSleep').textContent = state.env.nightCharging ? '充電中' : 'OFF';
+    document.getElementById('simBt').classList.toggle('active', state.env.btConnected);
+    document.getElementById('stBt').textContent = state.env.btConnected ? '已連線' : 'OFF';
+    document.getElementById('simCall').classList.toggle('warn-active', state.env.inCall);
+    document.getElementById('stCall').textContent = state.env.inCall ? '通話中!' : '未通話';
+
+    // Update bottom tabs highlight
+    document.querySelectorAll('.ptab').forEach(t => {
+      const tab = t.dataset.tab;
+      const isAct = (tab === 'dial' && state.dialOpen) || (!state.dialOpen && ((tab === 'settings' && state.screen === 'settings') || (tab === 'profiles' && state.screen !== 'settings')));
+      t.classList.toggle('active', isAct);
+    });
+  }
+
+  function renderAll() {
+    renderHud();
+    renderPhoneBody();
+    renderDial();
+    renderSimButtons();
+  }
+
+  // Wire global interactions
+  document.getElementById('edgeHandle').onclick = () => { state.dialOpen = true; renderAll(); };
+  document.getElementById('dialCloseBtn').onclick = () => { state.dialOpen = false; state.dialMoreOpen = false; renderAll(); };
+  document.getElementById('dialSettingsBtn').onclick = () => { state.dialOpen = false; state.screen = 'profiles'; renderAll(); };
+  document.getElementById('dialScenePill').onclick = () => restoreBaseline('點擊轉盤頂部膠囊退出情境');
+  document.getElementById('dialScrim').onclick = (e) => { if (e.target.id === 'dialScrim') { state.dialOpen = false; state.dialMoreOpen = false; renderAll(); } };
+  document.getElementById('satMedia').onclick = () => { state.dialChannel = 'media'; renderAll(); };
+  document.getElementById('satBright').onclick = () => { state.dialChannel = 'bright'; renderAll(); };
+  document.getElementById('satRing').onclick = () => { state.dialChannel = 'ring'; renderAll(); };
+  document.getElementById('satMore').onclick = () => { state.dialMoreOpen = !state.dialMoreOpen; renderAll(); };
+  document.getElementById('knobCenter').onclick = () => {
+    if (state.dialChannel === 'bright') state.sys.brightAuto = !state.sys.brightAuto;
+    else if (state.dialChannel === 'media') state.sys.media = state.sys.media > 0 ? 0 : 60;
+    else state.sys.ringMode = state.sys.ringMode === 'normal' ? 'vibrate' : 'normal';
+    renderAll();
+  };
+
+  document.getElementById('notifUndoBtn').onclick = () => {
+    document.getElementById('notifBanner').classList.remove('show');
+    restoreBaseline('點擊通知「還原」按鈕');
+  };
+
+  document.querySelectorAll('.ptab').forEach(btn => {
+    btn.onclick = () => {
+      const tab = btn.dataset.tab;
+      if (tab === 'dial') {
+        state.dialOpen = !state.dialOpen;
+      } else {
+        state.dialOpen = false;
+        state.screen = tab;
+      }
+      renderAll();
+    };
+  });
+
+  // Simulator controls (auto-enables the matching demo profile's auto switch for 1-click testing!)
+  document.getElementById('simWork').onclick = () => {
+    state.env.workTime = !state.env.workTime;
+    const p = getProfile('work');
+    if (state.env.workTime && p && !p.autoEnabled) {
+      p.autoEnabled = true;
+      addLog('🔧 模擬器自動開啟「💼 上班」的排程開關供演示', 'log-info');
+    }
+    evaluateAutoRules(state.env.workTime ? '平日 09:00 上班時間到' : '18:00 下班');
+  };
+
+  document.getElementById('simMeeting').onclick = () => {
+    state.env.meetingNow = !state.env.meetingNow;
+    const p = getProfile('meeting');
+    if (state.env.meetingNow && p && !p.autoEnabled) {
+      p.autoEnabled = true;
+      addLog('🔧 模擬器自動開啟「🤫 會議」的行事曆偵測開關供演示', 'log-info');
+    }
+    evaluateAutoRules(state.env.meetingNow ? '行事曆 14:00 會議開始' : '15:00 散會');
+  };
+
+  document.getElementById('simSleep').onclick = () => {
+    state.env.nightCharging = !state.env.nightCharging;
+    const p = getProfile('sleep');
+    if (state.env.nightCharging && p && !p.autoEnabled) {
+      p.autoEnabled = true;
+      addLog('🔧 模擬器自動開啟「🌙 睡覺」的夜間充電開關供演示', 'log-info');
+    }
+    evaluateAutoRules(state.env.nightCharging ? '23:15 插上充電' : '早上拔除充電');
+  };
+
+  document.getElementById('simBt').onclick = () => {
+    state.env.btConnected = !state.env.btConnected;
+    const p = getProfile('earbuds');
+    if (state.env.btConnected && p && !p.autoEnabled) {
+      p.autoEnabled = true;
+      addLog('🔧 模擬器自動開啟「🎧 耳機安全音量」的藍牙開關供演示', 'log-info');
+    }
+    evaluateAutoRules(state.env.btConnected ? '藍牙連線 AirPods Pro' : '藍牙斷線 AirPods Pro');
+  };
+
+  document.getElementById('simCall').onclick = () => {
+    state.env.inCall = !state.env.inCall;
+    if (state.env.inCall) {
+      addLog('📞 進入通話狀態（所有自動規則將暫緩，絕不中途改音量）', 'log-warn');
+      renderAll();
+    } else {
+      addLog('📞 通話已掛斷', 'log-info');
+      if (state.pendingReevalAfterCall) {
+        state.pendingReevalAfterCall = false;
+        evaluateAutoRules('通話結束補跑待執行規則');
+      } else {
+        renderAll();
+      }
+    }
+  };
+
+  document.getElementById('simManualVol').onclick = () => {
+    state.sys.media = Math.min(100, state.sys.media + 25);
+    if (state.activeSceneId) state.manualOverrideDirty = true;
+    addLog(`👆 用戶手動將媒體音量調高至 ${state.sys.media}% → 防打架鎖生效，當前情境絕不強制覆蓋！`, 'log-warn');
+    evaluateAutoRules('模擬重複檢查（驗證不覆蓋人手）');
+  };
+
+  document.getElementById('btnResetDemo').onclick = () => {
+    state = createInitialState();
+    addLog('↺ 已重置所有情境為出廠預設（0 條自動規則啟用）', 'log-info');
+    renderAll();
+  };
+
+  // Self-download button so user can save the standalone HTML file locally in 1 click
+  document.getElementById('btnDownloadHtml').onclick = () => {
+    const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'wheelvolume-scenes-prototype.html';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  // Init
+  addLog('✨ 原型已就緒：出廠預設 0 條自動規則啟用（Opt-in），請自由點擊左側手機或右側事件模擬！', 'log-info');
+  renderAll();
+})();
+</script>
+</body>
+</html>
